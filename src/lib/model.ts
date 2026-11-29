@@ -6,8 +6,8 @@ export type Reading = {
   addedAt: number; openedAt: number; position: number; completed: boolean; cover: number;
 };
 export type Step = (TextBlock | ImageBlock) & { offset: number; endOffset: number; blockIndex: number };
-export type Settings = { words: number; fontSize: number; font: 'serif' | 'sans'; theme: 'light' | 'dark' | 'system'; wpm: number };
-export const DEFAULT_SETTINGS: Settings = { words: 6, fontSize: 36, font: 'serif', theme: 'light', wpm: 240 };
+export type Settings = { words: number; fontSize: number; font: 'serif' | 'sans'; theme: 'light' | 'dark' | 'system' };
+export const DEFAULT_SETTINGS: Settings = { words: 6, fontSize: 36, font: 'serif', theme: 'light' };
 export const wordCount = (blocks: Block[]) => blocks.reduce((n, b) => n + (b.type === 'text' ? b.text.trim().split(/\s+/u).filter(Boolean).length : 0), 0);
 export const imageCount = (blocks: Block[]) => blocks.filter(b => b.type === 'image').length;
 

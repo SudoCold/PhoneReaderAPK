@@ -20,7 +20,6 @@ export function loadSettings(): Settings {
     return {
       words: Math.max(1, Math.min(12, Number(s.words) || DEFAULT_SETTINGS.words)),
       fontSize: Math.max(24, Math.min(64, Number(s.fontSize) || DEFAULT_SETTINGS.fontSize)),
-      wpm: Math.max(60, Math.min(600, Number(s.wpm) || DEFAULT_SETTINGS.wpm)),
       font: s.font === 'sans' ? 'sans' : 'serif',
       theme: ['light', 'dark', 'system'].includes(s.theme) ? s.theme : 'light',
     };

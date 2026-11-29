@@ -20,5 +20,5 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Android build failed.' }
 } finally { Pop-Location }
 New-Item -ItemType Directory -Path 'releases' -Force | Out-Null
-Copy-Item -LiteralPath 'android/app/build/outputs/apk/debug/app-debug.apk' -Destination 'releases/Origin-Reader-2.0.0.apk' -Force
-Write-Output 'APK ready: releases/Origin-Reader-2.0.0.apk'
+Copy-Item -LiteralPath 'android/app/build/outputs/apk/debug/app-debug.apk' -Destination 'releases/Origin-Reader-3.0.0.apk' -Force
+Write-Output 'APK ready: releases/Origin-Reader-3.0.0.apk'
