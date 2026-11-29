@@ -1,23 +1,25 @@
 export type TextBlock = { type: 'text'; text: string; page?: number };
 export type ImageBlock = { type: 'image'; src: string; alt: string; page?: number };
-export type Block = TextBlock | ImageBlock;
+export type CodeBlock = { type: 'code'; text: string; language?: string; src?: string; page?: number };
+export type EquationBlock = { type: 'equation'; text: string; format?: 'mathml'; src?: string; page?: number };
+export type Block = TextBlock | ImageBlock | CodeBlock | EquationBlock;
 export type Reading = {
   id: string; title: string; format: string; blocks: Block[];
   addedAt: number; openedAt: number; position: number; completed: boolean; cover: number;
 };
-export type Step = (TextBlock | ImageBlock) & { offset: number; endOffset: number; blockIndex: number };
+export type Step = Block & { offset: number; endOffset: number; blockIndex: number };
 export type Settings = { words: number; fontSize: number; font: 'serif' | 'sans'; theme: 'light' | 'dark' | 'system' };
 export const DEFAULT_SETTINGS: Settings = { words: 6, fontSize: 36, font: 'serif', theme: 'light' };
 export const wordCount = (blocks: Block[]) => blocks.reduce((n, b) => n + (b.type === 'text' ? b.text.trim().split(/\s+/u).filter(Boolean).length : 0), 0);
 export const imageCount = (blocks: Block[]) => blocks.filter(b => b.type === 'image').length;
 
-/** Images are atomic steps. Flush leftover words before every image, never across it. */
+/** Only prose is chunked. Pictures, code, and equations each occupy one complete step. */
 export function makeSteps(blocks: Block[], requestedWords: number): Step[] {
   const size = Math.max(1, Math.min(12, Math.floor(requestedWords) || 6));
   const steps: Step[] = [];
   let offset = 0;
   blocks.forEach((block, blockIndex) => {
-    if (block.type === 'image') {
+    if (block.type !== 'text') {
       steps.push({ ...block, blockIndex, offset, endOffset: ++offset });
     } else {
       const words = block.text.trim().split(/\s+/u).filter(Boolean);

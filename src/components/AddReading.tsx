@@ -74,7 +74,7 @@ export function AddReading({ onClose, onAdd }: { onClose: () => void; onAdd: (re
         <label className="field">Title <span className="muted">(optional)</span><input value={title} onChange={event => setTitle(event.target.value)} placeholder="A name for these words" maxLength={180} disabled={busy} /></label>
         <label className="field">Your text<textarea ref={textarea} value={text} onChange={event => setText(event.target.value)} onPaste={onPaste} placeholder="Paste a passage, an article, or a thought…" rows={7} disabled={busy} aria-describedby="paste-help" /></label>
         <div className="attach-row"><label className="button secondary attach-button"><ImagePlus size={18} /> Add image<input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void attach(file); event.target.value = ''; }} /></label><span className="muted">At your cursor position</span></div>
-        <p id="paste-help" className="helper">Images keep their place between your words. You can also paste an image from your clipboard.</p>
+        <p id="paste-help" className="helper">Images, code, and equations keep their place between your words. Use triple backticks for code, and $…$, $$…$$, \(…\), or \[…\] for math. You can also paste an image from your clipboard.</p>
       </div>}
       {!!error && <p className="error" role="alert" ref={errorRef} tabIndex={-1}>{error}</p>}
       <button className="button primary full" type="submit" disabled={busy || (tab === 'file' ? !files.length : !text.trim())}>{busy ? <><LoaderCircle className="spinning" size={18} />{progress}</> : <>Add to my library <ArrowRight size={18} /></>}</button>

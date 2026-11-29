@@ -1,4 +1,5 @@
-import { marked } from 'marked';
+import { mathAtStart, richMarkdown } from './structured';
+import { safeMathML } from './mathml';
 import type { Block, Reading } from './model';
 
 const MAX_FILE = 100 * 1024 * 1024;
@@ -38,14 +39,60 @@ export async function storeImage(file: Blob): Promise<string> {
 }
 
 export async function parseRichText(source: string, html: boolean, attachments: Map<string, string> = new Map()): Promise<Block[]> {
-  const parsed = new DOMParser().parseFromString(html ? source : await marked.parse(source), 'text/html');
+  const parsed = new DOMParser().parseFromString(html ? source : await richMarkdown.parse(source), 'text/html');
   const blocks: Block[] = [];
   let text = '';
   const flush = () => { if (text.trim()) blocks.push({ type: 'text', text: text.replace(/\s+/gu, ' ').trim() }); text = ''; };
   const walk = async (node: Node): Promise<void> => {
-    if (node.nodeType === Node.TEXT_NODE) { text += node.textContent || ''; return; }
+    if (node.nodeType === Node.TEXT_NODE) {
+      const value = node.textContent || '';
+      // HTML can contain the same explicit LaTeX delimiters as pasted Markdown.
+      if (html) {
+        let start = 0;
+        for (let i = 0; i < value.length; i++) {
+          if (value[i] !== '$' && value[i] !== '\\') continue;
+          let slashes = 0;
+          for (let n = i - 1; n >= 0 && value[n] === '\\'; n--) slashes++;
+          if (slashes % 2) continue;
+          const equation = mathAtStart(value.slice(i));
+          if (!equation) continue;
+          text += value.slice(start, i); flush();
+          blocks.push({ type: 'equation', text: equation.text });
+          i += equation.raw.length - 1; start = i + 1;
+        }
+        text += value.slice(start);
+      } else text += value;
+      return;
+    }
     if (!(node instanceof Element)) return;
+    if (node.localName === 'math' || node.matches('.katex, mjx-container')) {
+      flush();
+      const tex = node.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+      if (tex?.trim()) blocks.push({ type: 'equation', text: tex.trim() });
+      else if (node.localName === 'math' || node.querySelector('math')) blocks.push({ type: 'equation', text: safeMathML(node.outerHTML), format: 'mathml' });
+      return;
+    }
+    if (node.tagName === 'SCRIPT' && /^math\/tex(?:;|$)/i.test(node.getAttribute('type') || '')) {
+      flush();
+      if (node.textContent?.trim()) blocks.push({ type: 'equation', text: node.textContent.trim() });
+      return;
+    }
     if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'IFRAME', 'OBJECT', 'TEMPLATE', 'HEAD'].includes(node.tagName)) return;
+    if (node.tagName === 'ORIGIN-EQUATION') {
+      flush();
+      if (node.textContent?.trim()) blocks.push({ type: 'equation', text: node.textContent.trim() });
+      return;
+    }
+    if (node.tagName === 'PRE' || node.tagName === 'CODE') {
+      flush();
+      const code = node.tagName === 'PRE' ? node.querySelector('code') || node : node;
+      const language = /(?:^|\s)language-([^\s]+)/.exec(code.className)?.[1];
+      const value = node.textContent || '';
+      if (value.trim()) blocks.push(/^(math|latex|tex)$/i.test(language || '')
+        ? { type: 'equation', text: value.trim() }
+        : { type: 'code', text: value.replace(/\n$/, ''), ...(language ? { language } : {}) });
+      return;
+    }
     if (node.tagName === 'IMG') {
       flush();
       const raw = node.getAttribute('src') || '';
@@ -104,7 +151,7 @@ export async function importFiles(files: File[], progress: ImportProgress, passw
     } else if (ext === 'txt') {
       const text = (await file.text()).trim();
       if (!text) throw new Error(`${file.name} has no text to read.`);
-      blocks = [{ type: 'text', text }];
+      blocks = await parseRichText(text, false);
     } else throw new Error(`“${file.name}” is not a supported document. Choose PDF, TXT, Markdown, HTML, or images.`);
     readings.push(newReading(file.name.replace(/\.[^.]+$/, ''), ext?.toUpperCase() || 'TEXT', blocks));
   }

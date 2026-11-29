@@ -25,4 +25,18 @@ describe('tap reading sequence', () => {
     expect(makeSteps([], 6)).toEqual([]);
     expect(makeSteps([{ type: 'text', text: 'hi\nthere\tfriend' }], -4).map(s => s.type === 'text' && s.text)).toEqual(['hi', 'there', 'friend']);
   });
+  it('keeps whole code blocks and individual equations between prose and images at any chunk size', () => {
+    const code: Block = { type: 'code', language: 'js', text: 'function sum(a, b) {\n  return a + b;\n}' };
+    const equation: Block = { type: 'equation', text: '\\frac{a}{b} = c' };
+    const blocks: Block[] = [{ type: 'text', text: 'Before code' }, code, equation, equation, picture, { type: 'text', text: 'After math' }];
+    for (const size of [1, 6, 12]) {
+      const steps = makeSteps(blocks, size);
+      expect(steps.filter(s => s.type === 'code')).toMatchObject([code]);
+      expect(steps.filter(s => s.type === 'equation')).toMatchObject([equation, equation]);
+      const codeStep = steps.find(s => s.type === 'code')!;
+      expect(codeStep.endOffset - codeStep.offset).toBe(1);
+      expect(steps[stepAtOffset(steps, 3)].type).toBe('equation');
+      expect(steps.at(-1)?.type).toBe('text');
+    }
+  });
 });

@@ -1,12 +1,12 @@
 # Origin Reader
 
-An Android reader that shows a few words at a time. Tap the **right half** of the reading screen for the next chunk or picture. Tap the **left half** to go back. No scrolling is needed in the reader.
+An Android reader that shows a few words at a time, with complete pictures, code blocks, and equations between the words. Tap the **right half** of the reading screen for the next step. Tap the **left half** to go back. No scrolling is needed in the reader.
 
-Version **3.0.0** gives the reading screen priority: auto-read and its speed setting are removed, along with the previous/next arrows, visible “Now reading” title banner, and decorative reading captions. A compact toolbar and progress footer leave more room for text and pictures. Tap left or right to move; keyboard arrow navigation and image zoom remain available.
+Version **4.0.0** distinguishes prose from code and math. Code stays together with its line breaks and indentation. Each equation has its own screen, rendered with offline math fonts. Use **View code** or **View equation** for a full-screen viewer: pinch or use the zoom slider to enlarge, drag to pan, and tap **Fit** to see the whole block again. Close the viewer to continue tapping through the reading. Text still follows the chosen word limit; code, equations, and images each count as one step.
 
-Build the APK with `npm run android:build`; the result is `releases/Origin-Reader-3.0.0.apk`, ready to attach to your GitHub release. This is a locally debug-signed APK for direct installation, not a Play Store release. Android 7.0+ with an updated Android System WebView is required. The package ID remains `com.origin.reader`, so version 3 can update version 2 and retain its library and preferences when signed with the same keystore. The original version 1 uses a separate package and library.
+Build the APK with `npm run android:build`; the result is `releases/Origin-Reader-4.0.0.apk`, ready to attach to your GitHub release. This is a locally debug-signed APK for direct installation, not a Play Store release. Android 7.0+ with an updated Android System WebView is required. The package ID remains `com.origin.reader`, so version 4 can update versions 2 and 3 and retain the library and preferences when signed with the same keystore. The original version 1 uses a separate package and library.
 
-The default is **6 words per tap**, adjustable from 1 to 12. Text fits the available screen, using your chosen text size as its maximum. Only one chunk or one image is visible at a time. For example:
+The default is **6 words per tap**, adjustable from 1 to 12. Text fits the available screen, using your chosen text size as its maximum. Only one text chunk, image, code block, or equation is visible at a time. For example:
 
 1. `the quick brown fox jumps over`
 2. `the lazy dog`
@@ -18,7 +18,13 @@ The app includes a local library, saved positions, search, reading filters, pape
 
 Supported imports: PDF, TXT, Markdown, HTML, PNG, JPEG, WebP, GIF, AVIF, and BMP. Paste text and insert images at the cursor, or paste an image from your clipboard. For Markdown/HTML referencing local images, select the document and its image files together. HTTPS images are downloaded during import when their host permits it, then stored offline. Images are saved as still frames. Each source file must be under 100 MB.
 
-PDF image placement uses visual coordinates for an approximate top-to-bottom, left-to-right sequence. Complex columns and overlapping text/figures can need a different reading order. Pages without selectable text are shown as whole-page images; OCR is not included.
+For pasted text, Markdown, and TXT, use fenced code blocks (triple backticks or tildes), indented Markdown code, or inline backticks. Code is displayed literally, including any math delimiters inside it. Use `$…$`, `$$…$$`, `\(…\)`, or `\[…\]` around LaTeX equations. Fenced blocks labelled `math`, `latex`, or `tex` also become equation steps. Adjacent marked equations remain separate. A multiline aligned equation remains one complete step. Unsupported LaTeX shows its source instead of disappearing.
+
+HTML imports recognize `<pre>`, `<code>`, native MathML, and `math/tex` scripts, plus delimited LaTeX. Imported code is never executed. MathML is rebuilt from presentation elements; math rendering has no network dependency.
+
+Re-import documents added with an older version to recognize their code and equations: previous imports already flattened that formatting, and the original source was not retained. Existing library entries and saved positions continue to work.
+
+PDF image placement uses visual coordinates for an approximate top-to-bottom, left-to-right sequence. Recognizable monospaced code blocks and simple isolated equation lines are preserved as visual crops with their own zoomable steps. PDF recognition is conservative and approximate: unmarked code, complex fractions, multiline formulas, columns, and overlapping text/figures can need Markdown/HTML sources for reliable separation. Pages without selectable text are shown as whole-page images; OCR is not included.
 
 ## Development
 
@@ -34,7 +40,7 @@ npm run build
 npm run test:e2e
 ```
 
-Browser tests use Chrome on Windows (override with `CHROME_PATH`), or Playwright Chromium on other platforms. They cover actual left/right taps, keyboard navigation, the exact six-word example, saved position, image attachments and zoom, PDF text/image order, manual-only advancement, compatibility with version 2 preferences, and phone/landscape layouts.
+Browser tests use Chrome on Windows (override with `CHROME_PATH`), or Playwright Chromium on other platforms. They cover actual left/right taps, keyboard navigation, the exact six-word example, saved position, image attachments and zoom, whole code blocks, individual equations, pinch zoom and panning, HTML/TXT/MathML imports, offline math fonts, PDF text/image/code/equation order, manual-only advancement, compatibility with version 2 preferences, and phone/tablet/landscape layouts.
 
 To build the Android APK with an existing SDK:
 
@@ -44,7 +50,7 @@ $env:ANDROID_HOME = 'C:\path\to\Android\Sdk'
 npm run android:build
 ```
 
-The Windows build script copies the result to `releases/Origin-Reader-3.0.0.apk`. It keeps Gradle caches and Android user files in the ignored `.tools` directory. Keep the same signing keystore for future updates. For Play Store distribution, configure a private release signing key in Android Studio.
+The Windows build script copies the result to `releases/Origin-Reader-4.0.0.apk`. It keeps Gradle caches and Android user files in the ignored `.tools` directory. Keep the same signing keystore for future updates. For Play Store distribution, configure a private release signing key in Android Studio.
 
 For a machine without a JDK or SDK, `node scripts/setup-android.mjs` downloads JDK 21 and Android command-line tools into `.tools` without changing system configuration. Install `platforms;android-36` and `build-tools;35.0.0` using the SDK Manager at `.tools/android-sdk/cmdline-tools/legacy/cmdline-tools/bin/sdkmanager.bat`, then run the Android build. The build script reads `.tools/android-env.json` automatically when present.
 

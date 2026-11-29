@@ -31,6 +31,14 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
   const dark = settings.theme === 'dark' || settings.theme === 'system' && systemDark;
+  const closeReading = useCallback(async () => {
+    const current = library.find(reading => reading.id === active?.id);
+    if (current) {
+      try { await saveReading(current); }
+      catch { setToast('Your progress could not be saved. Device storage may be full.'); }
+    }
+    setActive(null);
+  }, [library, active]);
 
   const refresh = useCallback(() => {
     setLoading(true); setLoadError('');
@@ -57,12 +65,12 @@ export default function App() {
       // Close the top native HTML dialog first so Android Back matches its close button.
       const dialog = Array.from(document.querySelectorAll('dialog[open]')).at(-1);
       if (dialog) { dialog.dispatchEvent(new Event('cancel', { cancelable: true })); return; }
-      if (active) setActive(null);
+      if (active) void closeReading();
       else if (tab === 'settings') setTab('library');
       else void NativeApp.minimizeApp();
     });
     return () => { void listener.then(l => l.remove()); };
-  }, [active, tab]);
+  }, [active, tab, closeReading]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 4000); return () => clearTimeout(timer); }, [toast]);
 
   const updateSettings = useCallback((next: Settings) => {
@@ -97,7 +105,7 @@ export default function App() {
   const visible = useMemo(() => library.filter(reading => reading.title.toLowerCase().includes(query.toLowerCase()) && (filter === 'all' || filter === 'finished' && reading.completed || filter === 'progress' && reading.position > 0 && !reading.completed)).sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title) : sort === 'added' ? b.addedAt - a.addedAt : b.openedAt - a.openedAt), [library, filter, query, sort]);
   const percentage = (reading: Reading) => { const steps = makeSteps(reading.blocks, settings.words); return reading.completed ? 100 : Math.round(stepAtOffset(steps, reading.position) / steps.length * 100); };
 
-  if (active) return <Reader key={active.id} reading={active} settings={settings} onSettings={updateSettings} onClose={() => setActive(null)} onProgress={updateProgress} />;
+  if (active) return <Reader key={active.id} reading={active} settings={settings} onSettings={updateSettings} onClose={() => { void closeReading(); }} onProgress={updateProgress} />;
 
   return <div className="app-shell">
     <a className="skip-link" href="#main">Skip to content</a>

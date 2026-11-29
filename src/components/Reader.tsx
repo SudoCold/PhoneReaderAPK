@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, Expand, RotateCcw, SlidersHoriz
 import { makeSteps, stepAtOffset, type Reading, type Settings } from '../lib/model';
 import { Preferences } from './Preferences';
 import { Dialog } from './Dialog';
+import { BlockVisual } from './BlockVisual';
 
 export function Reader({ reading, settings, onSettings, onClose, onProgress }: { reading: Reading; settings: Settings; onSettings: (settings: Settings) => void; onClose: () => void; onProgress: (id: string, offset: number, completed: boolean) => void }) {
   const steps = useMemo(() => makeSteps(reading.blocks, settings.words), [reading.blocks, settings.words]);
@@ -11,6 +12,7 @@ export function Reader({ reading, settings, onSettings, onClose, onProgress }: {
   const [preferences, setPreferences] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [zoomLimit, setZoomLimit] = useState(8);
   const [failedImage, setFailedImage] = useState('');
   const contentRef = useRef<HTMLDivElement>(null);
   const wordsRef = useRef<HTMLParagraphElement>(null);
@@ -70,13 +72,17 @@ export function Reader({ reading, settings, onSettings, onClose, onProgress }: {
     {finished ? <section className="finished-screen"><span className="finished-mark"><Check size={32} /></span><span className="eyebrow">A MOMENT WELL SPENT</span><h2>One read.<br />A little richer.</h2><p>You’ve reached the end of <strong>{reading.title}</strong>.</p><button className="button primary" onClick={onClose}>Back to my library <BookOpen size={18} /></button><button className="button text-button" onClick={() => { setOffset(0); setFinished(false); }}><RotateCcw size={16} /> Read again</button><button className="button text-button" onClick={() => move(-1)}><ArrowLeft size={16} /> Back to last step</button></section> : <>
       <section className={`reading-stage ${step?.type === 'image' ? 'image-stage' : ''}`} aria-label="Tap left to go back; tap right to continue">
         <div ref={contentRef} className="reading-content" aria-live="polite" aria-atomic="true">
-          {step?.type === 'text' ? <p ref={wordsRef} className={`reading-words ${settings.font === 'sans' ? 'font-sans' : ''}`} style={{ fontSize: `${settings.fontSize / 16}rem` }}>{step.text}</p> : step?.type === 'image' && <figure className="reading-figure">{failedImage === step.src ? <p className="image-failure">This image is unavailable.<br />You can continue to the next step.</p> : <img src={step.src} alt={step.alt} onError={() => setFailedImage(step.src)} />}<figcaption>{step.alt}</figcaption></figure>}
+          {step?.type === 'text' ? <p ref={wordsRef} className={`reading-words ${settings.font === 'sans' ? 'font-sans' : ''}`} style={{ fontSize: `${settings.fontSize / 16}rem` }}>{step.text}</p> : step?.type === 'image' ? <figure className="reading-figure">{failedImage === step.src ? <p className="image-failure">This image is unavailable.<br />You can continue to the next step.</p> : <img src={step.src} alt={step.alt} onError={() => setFailedImage(step.src)} />}<figcaption>{step.alt}</figcaption></figure> : (step?.type === 'code' || step?.type === 'equation') && <BlockVisual block={step} />}
         </div>
-        <div className="tap-zones"><button data-testid="previous-zone" className="tap-zone previous-zone" aria-label="Previous words or image" disabled={index === 0} onClick={() => move(-1)} /><button data-testid="next-zone" className="tap-zone next-zone" aria-label="Next words or image" onClick={() => move(1)} /></div>
+        <div className="tap-zones"><button data-testid="previous-zone" className="tap-zone previous-zone" aria-label="Previous words, image, code or equation" disabled={index === 0} onClick={() => move(-1)} /><button data-testid="next-zone" className="tap-zone next-zone" aria-label="Next words, image, code or equation" onClick={() => move(1)} /></div>
       </section>
-      <footer className="reader-footer"><div className="reader-position"><span aria-label={`Step ${index + 1} of ${steps.length}`}>{String(index + 1).padStart(2, '0')} <span className="muted">/ {String(steps.length).padStart(2, '0')}</span></span>{step?.page && <span className="muted">Page {step.page}</span>}<span className="muted">{progress}%</span></div>{step?.type === 'image' && <button className="reader-image-button" onClick={() => { setZoom(1); setExpanded(true); }} disabled={failedImage === step.src}><Expand size={18} aria-hidden="true" /> View image</button>}</footer>
+      <footer className="reader-footer"><div className="reader-position"><span aria-label={`Step ${index + 1} of ${steps.length}`}>{String(index + 1).padStart(2, '0')} <span className="muted">/ {String(steps.length).padStart(2, '0')}</span></span>{step?.page && <span className="muted">Page {step.page}</span>}<span className="muted">{progress}%</span></div>{step && step.type !== 'text' && <button className="reader-image-button" onClick={() => { setZoom(1); setExpanded(true); }} disabled={step.type === 'image' && failedImage === step.src}><Expand size={18} aria-hidden="true" /> View {step.type}</button>}</footer>
     </>}
     {preferences && <Dialog title="Find your rhythm." onClose={() => setPreferences(false)}><Preferences settings={settings} onChange={onSettings} compact /><button className="button primary full" onClick={() => setPreferences(false)}>Back to reading <ArrowRight size={18} /></button></Dialog>}
     {expanded && step?.type === 'image' && <Dialog title="A closer look." onClose={() => setExpanded(false)} wide><div className="image-zoom"><img src={step.src} alt={step.alt} style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} /></div><p className="image-caption">{step.alt}</p><label className="zoom-control"><ZoomIn size={20} /><span>Zoom</span><input type="range" aria-label="Zoom" min="1" max="3" step="0.25" value={zoom} onChange={event => setZoom(+event.target.value)} /><span>{Math.round(zoom * 100)}%</span></label><button className="button secondary full" onClick={() => setExpanded(false)}><X size={18} /> Return to reading</button></Dialog>}
+    {expanded && (step?.type === 'code' || step?.type === 'equation') && <Dialog title={step.type === 'code' ? `Code${step.language ? ` · ${step.language}` : ''}` : 'Equation'} onClose={() => setExpanded(false)} fullScreen>
+      <BlockVisual block={step} zoom={zoom} onZoom={setZoom} onZoomLimit={setZoomLimit} />
+      <div className="block-zoom-controls"><label className="zoom-control"><ZoomIn size={20} aria-hidden="true" /><span>Zoom</span><input type="range" aria-label="Zoom" min="1" max={zoomLimit} step="0.01" value={zoom} onChange={event => setZoom(+event.target.value)} /><span>{Math.round(zoom * 100)}%</span></label><button className="button secondary" onClick={() => setZoom(1)}>Fit</button></div>
+    </Dialog>}
   </main>;
 }

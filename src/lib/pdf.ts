@@ -2,6 +2,7 @@ import { getDocument, GlobalWorkerOptions, OPS, Util } from 'pdfjs-dist/legacy/b
 import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import type { Block } from './model';
 import type { ImportProgress } from './importer';
+import { findStructuredRegions, type PDFRun } from './pdf-regions';
 
 GlobalWorkerOptions.workerSrc = worker;
 type Matrix = [number, number, number, number, number, number];
@@ -21,10 +22,15 @@ export async function importPDF(file: File, progress: ImportProgress, password?:
       const viewport = page.getViewport({ scale: Math.min(2, 1800 / Math.max(natural.width, natural.height)) });
       const content = await page.getTextContent();
       const textItems = content.items.filter((item): item is Extract<typeof item, { str: string }> => 'str' in item && !!item.str.trim());
-      const events: { x: number; y: number; block: Block }[] = textItems.map(item => {
+      const runs: PDFRun[] = textItems.map(item => {
         const position = Util.transform(viewport.transform, item.transform);
-        return { x: position[4], y: position[5] - Math.hypot(position[2], position[3]), block: { type: 'text', text: item.str, page: pageNo } };
+        const height = Math.hypot(position[2], position[3]);
+        return { x: position[4], y: position[5] - height, width: item.width * viewport.scale, height,
+          text: item.str, monospace: /monospace|courier|consolas|menlo|mono/i.test(content.styles[item.fontName]?.fontFamily || '') };
       });
+      const structured = findStructuredRegions(runs);
+      const atomicRuns = new Set(structured.flatMap(region => region.runs));
+      const events: { x: number; y: number; block: Block }[] = runs.filter(run => !atomicRuns.has(run)).map(run => ({ x: run.x, y: run.y, block: { type: 'text', text: run.text, page: pageNo } }));
       const ops = await page.getOperatorList();
       const regions: Region[] = [];
       let matrix = identity();
@@ -51,7 +57,7 @@ export async function importPDF(file: File, progress: ImportProgress, password?:
           for (let k = 0; k < positions.length; k += 2) addRegion(Util.transform(matrix, [sx, 0, 0, sy, positions[k], positions[k + 1]]));
         }
       }
-      if (regions.length || !textItems.length) {
+      if (regions.length || structured.length || !textItems.length) {
         const canvas = document.createElement('canvas');
         canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
         const context = canvas.getContext('2d')!;
@@ -60,6 +66,16 @@ export async function importPDF(file: File, progress: ImportProgress, password?:
           blocks.push({ type: 'image', src: canvas.toDataURL('image/webp', 0.9), alt: `Page ${pageNo} of ${file.name}`, page: pageNo });
           page.cleanup();
           continue;
+        }
+        for (const region of structured) {
+          const x = Math.max(0, Math.min(...region.runs.map(run => run.x)) - 6);
+          const y = Math.max(0, Math.min(...region.runs.map(run => run.y)) - 6);
+          const right = Math.min(viewport.width, Math.max(...region.runs.map(run => run.x + run.width)) + 6);
+          const bottom = Math.min(viewport.height, Math.max(...region.runs.map(run => run.y + run.height * 1.3)) + 6);
+          const crop = document.createElement('canvas');
+          crop.width = Math.max(1, Math.ceil(right - x)); crop.height = Math.max(1, Math.ceil(bottom - y));
+          crop.getContext('2d')!.drawImage(canvas, x, y, crop.width, crop.height, 0, 0, crop.width, crop.height);
+          events.push({ x, y, block: { type: region.type, text: region.text, src: crop.toDataURL('image/webp', 0.95), page: pageNo } });
         }
         const unique = regions.filter((r, i) => !regions.slice(0, i).some(other => Math.abs(r.x - other.x) < 2 && Math.abs(r.y - other.y) < 2 && Math.abs(r.width - other.width) < 2 && Math.abs(r.height - other.height) < 2));
         for (const [index, region] of unique.entries()) {

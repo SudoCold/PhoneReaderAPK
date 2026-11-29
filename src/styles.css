@@ -227,6 +227,28 @@ input[type=range] { display: block; width: 100%; min-height: 48px; margin: 0; ac
 .finished-screen .text-button { margin-top: 8px; }
 .image-zoom { overflow: auto; max-height: 62dvh; border-radius: 8px; background: var(--surface-soft); }
 .image-zoom img { display: block; height: auto; }
+.reading-content > .block-viewport { width: 100%; height: 100%; }
+.block-viewport { position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 16px; }
+.block-frame { position: relative; overflow: hidden; }
+.block-visual { position: absolute; width: max-content; transform-origin: top left; }
+.code-visual { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.block-visual pre { margin: 0; white-space: pre; tab-size: 4; font: 18px / 1.6 ui-monospace, Consolas, monospace; }
+.block-visual code { font: inherit; }
+.block-visual > img { display: block; max-width: none; }
+.equation-visual { font-size: 2.5rem; padding: 8px; }
+.equation-visual .katex-display { margin: 0; }
+.equation-fallback p { color: var(--muted); font: 14px / 1.5 var(--sans); margin-bottom: 12px; }
+.dialog.dialog-fullscreen { width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; margin: 0; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow: hidden; }
+.dialog-fullscreen[open] { display: flex; flex-direction: column; }
+.dialog-fullscreen .dialog-head { flex-shrink: 0; margin: 0; }
+.dialog-fullscreen .dialog-head h2 { font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dialog-fullscreen > .block-viewport { flex: 1; }
+.block-interactive { overflow: auto; touch-action: none; cursor: grab; overscroll-behavior: contain; user-select: none; }
+.block-interactive:active { cursor: grabbing; }
+.block-interactive:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.block-zoom-controls { display: flex; gap: 16px; align-items: center; flex-shrink: 0; }
+.block-zoom-controls .zoom-control { flex: 1; min-width: 0; }
+.block-zoom-controls .button { min-height: 48px; padding: 8px 16px; }
 .image-caption { font-size: .75rem; color: var(--muted); margin: 12px 0; }
 .zoom-control { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: .75rem; }
 .zoom-control > span:last-child { min-width: 40px; }
