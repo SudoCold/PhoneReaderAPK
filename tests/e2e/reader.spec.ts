@@ -179,6 +179,57 @@ test('PDF import preserves text, embedded image and following text order', async
   await expect(page.locator('.reading-figure img')).toHaveAttribute('alt', 'Page 2 of A fox in a PDF.pdf');
 });
 
+test('reading details toggle hides all counters and reveals the current PDF position', async ({ page }) => {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  for (const text of ['First page words.', 'Second page words.']) {
+    pdf.addPage([600, 800]).drawText(text, { x: 40, y: 720, size: 16, font });
+  }
+  await page.getByRole('button', { name: 'Add a reading', exact: true }).click();
+  await page.getByLabel('Select documents and images').setInputFiles({ name: 'Toggle details.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()) });
+  await page.getByRole('button', { name: 'Add to my library' }).click();
+  await page.getByRole('button', { name: 'Read Toggle details', exact: true }).click();
+  const details = page.locator('#reader-position');
+  await expect(details).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Show reading details' })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Show reading details' }).click();
+  await expect(details).toBeVisible();
+  await expect(details).toContainText('Page 1');
+  await expect(details).toContainText('0%');
+  await expect(details.getByLabel('Step 1 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide reading details' }).press('Enter');
+  await expect(details).toBeHidden();
+  await page.getByTestId('next-zone').click();
+  await expect(page.locator('.reading-words')).toHaveText('Second page words.');
+  await expect(details).toBeHidden();
+  await page.getByRole('button', { name: 'Show reading details' }).press('Space');
+  await expect(details.getByLabel('Step 2 of 2')).toBeVisible();
+  await expect(details).toContainText('Page 2');
+  await expect(details).toContainText('50%');
+  for (const viewport of [{ width: 375, height: 667 }, { width: 812, height: 375 }, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.style.fontSize = '200%'; });
+    await expect(details).toBeInViewport();
+    const toggle = page.getByRole('button', { name: 'Hide reading details' });
+    await expect(toggle).toBeInViewport();
+    const bounds = (await toggle.boundingBox())!;
+    expect(bounds.width).toBeGreaterThanOrEqual(48);
+    expect(bounds.height).toBeGreaterThanOrEqual(48);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; document.documentElement.dataset.theme = 'light'; });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.screenshot({ path: 'test-results/origin-details-expanded.png', scale: 'css' });
+  await page.getByRole('button', { name: 'Hide reading details' }).click();
+  await page.screenshot({ path: 'test-results/origin-details-collapsed.png', scale: 'css' });
+  await page.getByRole('button', { name: 'Show reading details' }).click();
+  await page.getByRole('button', { name: 'Back to library' }).click();
+  await page.getByRole('button', { name: 'Read Toggle details', exact: true }).click();
+  await expect(details).toBeHidden();
+  await expect(page.locator('.reading-words')).toHaveText('Second page words.');
+});
+
 test('whole code, inline code and equations keep their order and saved position', async ({ page }) => {
   const code = 'function add(a, b) {\n  // Keep $x$ and <tags> literal.\n  return a + b;\n}';
   await page.getByRole('button', { name: 'Add a reading', exact: true }).click();

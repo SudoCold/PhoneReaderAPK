@@ -2,9 +2,11 @@
 
 An Android reader that shows a few words at a time, with complete pictures, code blocks, and equations between the words. Tap the **right half** of the reading screen for the next step. Tap the **left half** to go back. No scrolling is needed in the reader.
 
+Version **4.0.1** hides the bottom reading details by default. Tap the up chevron to show the current step / total steps, PDF page number (when available), and percentage. Tap the down chevron to hide them again. Details start hidden each time you open a reading. Image, code, and equation viewers remain available while details are hidden.
+
 Version **4.0.0** distinguishes prose from code and math. Code stays together with its line breaks and indentation. Each equation has its own screen, rendered with offline math fonts. Use **View code** or **View equation** for a full-screen viewer: pinch or use the zoom slider to enlarge, drag to pan, and tap **Fit** to see the whole block again. Close the viewer to continue tapping through the reading. Text still follows the chosen word limit; code, equations, and images each count as one step.
 
-Build the APK with `npm run android:build`; the result is `releases/Origin-Reader-4.0.0.apk`, ready to attach to your GitHub release. This is a locally debug-signed APK for direct installation, not a Play Store release. Android 7.0+ with an updated Android System WebView is required. The package ID remains `com.origin.reader`, so version 4 can update versions 2 and 3 and retain the library and preferences when signed with the same keystore. The original version 1 uses a separate package and library.
+Build the APK with `npm run android:build`; the result is `releases/Origin-Reader-4.0.1.apk`, ready to attach to your GitHub release. This is a locally debug-signed APK for direct installation, not a Play Store release. Android 7.0+ with an updated Android System WebView is required. The package ID remains `com.origin.reader`, so version 4 can update versions 2 and 3 and retain the library and preferences when signed with the same keystore. The original version 1 uses a separate package and library.
 
 The default is **6 words per tap**, adjustable from 1 to 12. Text fits the available screen, using your chosen text size as its maximum. Only one text chunk, image, code block, or equation is visible at a time. For example:
 
@@ -50,7 +52,7 @@ $env:ANDROID_HOME = 'C:\path\to\Android\Sdk'
 npm run android:build
 ```
 
-The Windows build script copies the result to `releases/Origin-Reader-4.0.0.apk`. It keeps Gradle caches and Android user files in the ignored `.tools` directory. Keep the same signing keystore for future updates. For Play Store distribution, configure a private release signing key in Android Studio.
+The Windows build script copies the result to `releases/Origin-Reader-4.0.1.apk`. It keeps Gradle caches and Android user files in the ignored `.tools` directory. Keep the same signing keystore for future updates. For Play Store distribution, configure a private release signing key in Android Studio.
 
 For a machine without a JDK or SDK, `node scripts/setup-android.mjs` downloads JDK 21 and Android command-line tools into `.tools` without changing system configuration. Install `platforms;android-36` and `build-tools;35.0.0` using the SDK Manager at `.tools/android-sdk/cmdline-tools/legacy/cmdline-tools/bin/sdkmanager.bat`, then run the Android build. The build script reads `.tools/android-env.json` automatically when present.
 

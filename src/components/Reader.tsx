@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, Expand, RotateCcw, SlidersHorizontal, X, ZoomIn } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, Expand, RotateCcw, SlidersHorizontal, X, ZoomIn } from 'lucide-react';
 import { makeSteps, stepAtOffset, type Reading, type Settings } from '../lib/model';
 import { Preferences } from './Preferences';
 import { Dialog } from './Dialog';
@@ -10,6 +10,7 @@ export function Reader({ reading, settings, onSettings, onClose, onProgress }: {
   const [offset, setOffset] = useState(reading.completed ? 0 : reading.position);
   const [finished, setFinished] = useState(false);
   const [preferences, setPreferences] = useState(false);
+  const [showPosition, setShowPosition] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [zoomLimit, setZoomLimit] = useState(8);
@@ -76,7 +77,15 @@ export function Reader({ reading, settings, onSettings, onClose, onProgress }: {
         </div>
         <div className="tap-zones"><button data-testid="previous-zone" className="tap-zone previous-zone" aria-label="Previous words, image, code or equation" disabled={index === 0} onClick={() => move(-1)} /><button data-testid="next-zone" className="tap-zone next-zone" aria-label="Next words, image, code or equation" onClick={() => move(1)} /></div>
       </section>
-      <footer className="reader-footer"><div className="reader-position"><span aria-label={`Step ${index + 1} of ${steps.length}`}>{String(index + 1).padStart(2, '0')} <span className="muted">/ {String(steps.length).padStart(2, '0')}</span></span>{step?.page && <span className="muted">Page {step.page}</span>}<span className="muted">{progress}%</span></div>{step && step.type !== 'text' && <button className="reader-image-button" onClick={() => { setZoom(1); setExpanded(true); }} disabled={step.type === 'image' && failedImage === step.src}><Expand size={18} aria-hidden="true" /> View {step.type}</button>}</footer>
+      <footer className="reader-footer">
+        <div className="reader-footer-controls">
+          <button className="icon-button reader-position-toggle" aria-label={showPosition ? 'Hide reading details' : 'Show reading details'} aria-expanded={showPosition} aria-controls="reader-position" onClick={() => setShowPosition(show => !show)}>
+            {showPosition ? <ChevronDown size={22} aria-hidden="true" /> : <ChevronUp size={22} aria-hidden="true" />}
+          </button>
+          {step && step.type !== 'text' && <button className="reader-image-button" onClick={() => { setZoom(1); setExpanded(true); }} disabled={step.type === 'image' && failedImage === step.src}><Expand size={18} aria-hidden="true" /> View {step.type}</button>}
+        </div>
+        <div id="reader-position" className="reader-position" hidden={!showPosition}><span aria-label={`Step ${index + 1} of ${steps.length}`}>{String(index + 1).padStart(2, '0')} <span className="muted">/ {String(steps.length).padStart(2, '0')}</span></span>{step?.page && <span className="muted">Page {step.page}</span>}<span className="muted">{progress}%</span></div>
+      </footer>
     </>}
     {preferences && <Dialog title="Find your rhythm." onClose={() => setPreferences(false)}><Preferences settings={settings} onChange={onSettings} compact /><button className="button primary full" onClick={() => setPreferences(false)}>Back to reading <ArrowRight size={18} /></button></Dialog>}
     {expanded && step?.type === 'image' && <Dialog title="A closer look." onClose={() => setExpanded(false)} wide><div className="image-zoom"><img src={step.src} alt={step.alt} style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} /></div><p className="image-caption">{step.alt}</p><label className="zoom-control"><ZoomIn size={20} /><span>Zoom</span><input type="range" aria-label="Zoom" min="1" max="3" step="0.25" value={zoom} onChange={event => setZoom(+event.target.value)} /><span>{Math.round(zoom * 100)}%</span></label><button className="button secondary full" onClick={() => setExpanded(false)}><X size={18} /> Return to reading</button></Dialog>}
