@@ -20,5 +20,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Android build failed.' }
 } finally { Pop-Location }
 New-Item -ItemType Directory -Path 'releases' -Force | Out-Null
-Copy-Item -LiteralPath 'android/app/build/outputs/apk/debug/app-debug.apk' -Destination 'releases/Origin-Reader-4.0.1.apk' -Force
-Write-Output 'APK ready: releases/Origin-Reader-4.0.1.apk'
+$version = (Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
+$apk = "releases/Origin-Reader-$version.apk"
+Copy-Item -LiteralPath 'android/app/build/outputs/apk/debug/app-debug.apk' -Destination $apk -Force
+Write-Output "APK ready: $apk"

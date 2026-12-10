@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDownUp, ArrowRight, BookOpen, Check, ChevronRight, FileText, Image, Leaf, Library, LoaderCircle, Plus, Search, Settings2, ShieldCheck, Trash2, X } from 'lucide-react';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { imageCount, makeSteps, stepAtOffset, wordCount, type Reading, type Settings } from './lib/model';
@@ -11,6 +11,10 @@ import { Reader } from './components/Reader';
 import { Dialog } from './components/Dialog';
 
 type Filter = 'all' | 'progress' | 'finished';
+const TrackReading = registerPlugin<{
+  setTitle(options: { title: string | null }): Promise<void>;
+}>('TrackReading');
+
 function Cover({ reading, large = false }: { reading: Reading; large?: boolean }) {
   return <div className={`book-cover cover-${reading.cover} ${large ? 'cover-large' : ''}`} aria-hidden="true"><span className="cover-overline">ORIGIN EDITIONS</span><span className="cover-title">{reading.title}</span><span className="cover-art"><span /><span /><span /></span><span className="cover-bottom">A LITTLE GOOD READING</span></div>;
 }
@@ -72,6 +76,12 @@ export default function App() {
     return () => { void listener.then(l => l.remove()); };
   }, [active, tab, closeReading]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 4000); return () => clearTimeout(timer); }, [toast]);
+  const activeTitle = active?.title ?? null;
+  useEffect(() => {
+    if (Capacitor.isPluginAvailable('TrackReading')) {
+      void TrackReading.setTitle({ title: activeTitle }).catch(() => {});
+    }
+  }, [activeTitle]);
 
   const updateSettings = useCallback((next: Settings) => {
     setSettings(next);

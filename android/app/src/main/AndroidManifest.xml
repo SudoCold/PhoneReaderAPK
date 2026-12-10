@@ -25,6 +25,11 @@
         </activity>
 
         <provider
+            android:name=".TrackReadingProvider"
+            android:authorities="${applicationId}.track"
+            android:exported="true" />
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
